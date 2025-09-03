@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login | Cloths by Rudra</title>
+
+  <!-- Firebase (compat for simple usage) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-auth-compat.js"></script>
+
+  <style>
+    body{
+      margin:0; font-family:sans-serif;
+      background:linear-gradient(135deg,#0b0f19,#10192c);
+      color:#fff; display:flex; align-items:center; justify-content:center;
+      min-height:100vh; padding:20px;
+    }
+    .card{
+      width:100%; max-width:400px;
+      background:#121826; padding:20px; border-radius:16px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.5);
+    }
+    h2{margin-top:0;text-align:center}
+    .tabs{display:flex;gap:8px;margin:15px 0}
+    .tab{flex:1;padding:10px;border-radius:8px;text-align:center;
+         cursor:pointer;background:#1a2235;color:#aaa}
+    .tab.active{background:#2d3a5a;color:#fff}
+    .field{margin:10px 0}
+    .input{width:100%;padding:10px;border:none;border-radius:8px}
+    .btn{width:100%;padding:12px;margin-top:10px;border:none;border-radius:8px;
+         cursor:pointer;font-weight:bold}
+    .btn.primary{background:#4c7dff;color:#fff}
+    .btn.secondary{background:#eee;color:#111}
+    .msg{margin-top:10px;font-size:14px}
+    .error{color:#ff6b6b}
+    .success{color:#21c55d}
+    .authed{background:#18233a;padding:15px;border-radius:10px;margin-top:15px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Cloths by Rudra</h2>
+    <div class="tabs">
+      <div class="tab active" id="tab-login" onclick="switchView('login')">Login</div>
+      <div class="tab" id="tab-register" onclick="switchView('register')">Register</div>
+      <div class="tab" id="tab-forgot" onclick="switchView('forgot')">Forgot</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="view-login">
+      <div class="field">
+        <input class="input" id="login-email" type="email" placeholder="Email">
+      </div>
+      <div class="field">
+        <input class="input" id="login-password" type="password" placeholder="Password">
+      </div>
+      <button class="btn primary" onclick="login()">Login</button>
+      <button class="btn secondary" onclick="googleSignIn()">Login with Google</button>
+      <div id="login-msg" class="msg"></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="view-register" style="display:none">
+      <div class="field">
+        <input class="input" id="reg-email" type="email" placeholder="Email">
+      </div>
+      <div class="field">
+        <input class="input" id="reg-password" type="password" placeholder="Password (min 6 chars)">
+      </div>
+      <button class="btn primary" onclick="register()">Register</button>
+      <div id="reg-msg" class="msg"></div>
+    </div>
+
+    <!-- FORGOT -->
+    <div id="view-forgot" style="display:none">
+      <div class="field">
+        <input class="input" id="forgot-email" type="email" placeholder="Email">
+      </div>
+      <button class="btn primary" onclick="forgotPassword()">Send Reset Link</button>
+      <div id="forgot-msg" class="msg"></div>
+    </div>
+
+    <!-- AUTHED -->
+    <div id="authed" style="display:none" class="authed">
+      <p id="authed-text"></p>
+      <button class="btn secondary" onclick="signOutUser()">Sign Out</button>
+    </div>
+  </div>
+
+<script>
+  // 🔹 Firebase Config (aapke project ka)
+  const firebaseConfig = {
+    apiKey: "AIzaSyD2DOR0iAGSCVDY5BXJNM9KIxGJCxKMl6c",
+    authDomain: "clothsbyrudra652.firebaseapp.com",
+    projectId: "clothsbyrudra652",
+    storageBucket: "clothsbyrudra652.firebasestorage.app",
+    messagingSenderId: "629091193336",
+    appId: "1:629091193336:web:245419c6df9a8a32ad460d",
+    measurementId: "G-23PCQGJNNH"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+
+  function $(id){return document.getElementById(id);}
+  function switchView(v){
+    ['login','register','forgot'].forEach(x=>{
+      $('view-'+x).style.display = (x===v)?'block':'none';
+      $('tab-'+x).classList.toggle('active',x===v);
+    });
+  }
+  function msg(el,type,text){ $(el).innerHTML = `<span class="${type}">${text}</span>`; }
+
+  async function login(){
+    try{
+      await auth.signInWithEmailAndPassword($('login-email').value,$('login-password').value);
+      msg('login-msg','success','Login successful!');
+    }catch(e){ msg('login-msg','error',e.message); }
+  }
+  async function register(){
+    try{
+      await auth.createUserWithEmailAndPassword($('reg-email').value,$('reg-password').value);
+      msg('reg-msg','success','Account created!');
+    }catch(e){ msg('reg-msg','error',e.message); }
+  }
+  async function forgotPassword(){
+    try{
+      await auth.sendPasswordResetEmail($('forgot-email').value);
+      msg('forgot-msg','success','Reset link sent!');
+    }catch(e){ msg('forgot-msg','error',e.message); }
+  }
+  async function googleSignIn(){
+    try{
+      let provider = new firebase.auth.GoogleAuthProvider();
+      await auth.signInWithPopup(provider);
+      msg('login-msg','success','Google login successful!');
+    }catch(e){ msg('login-msg','error',e.message); }
+  }
+  async function signOutUser(){ await auth.signOut(); }
+
+  auth.onAuthStateChanged(user=>{
+    if(user){
+      $('authed').style.display='block';
+      $('view-login').style.display='none';
+      $('view-register').style.display='none';
+      $('view-forgot').style.display='none';
+      $('authed-text').innerText = `Hello ${user.email}, you are logged in.`;
+    }else{
+      $('authed').style.display='none';
+      switchView('login');
+    }
+  });
+</script>
+</body>
+</html>
